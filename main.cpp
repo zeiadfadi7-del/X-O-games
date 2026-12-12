@@ -1,6 +1,9 @@
 #include "BoardGame_Framework.h"
+#include "InfinityXO_Game.h"
 #include "MemoryXO.h"
 #include "XO_Game.h"
+#include "4 by 4 X-O.h"
+#include "pyramid_X-O.h"
 #include <iostream>
 
 void play_xo() {
@@ -24,11 +27,41 @@ void play_memory_xo() {
     ui->display_board_matrix(board->get_board_matrix());
 }
 
+void play_infinity_xo() {
+    auto ui = std::make_shared<InfinityXOConsoleUI>();
+    auto board = std::make_shared<InfinityXOBoard>();
+    auto players = ui->setup_players();
+
+    bgf::GameEngine<char> game(board, players, ui);
+    game.run();
+}
+
+void play_4by4_xo() {
+    auto ui = std::make_shared<XO4ConsoleUI>();
+    auto board = std::make_shared<XO4Board>();
+    auto players = ui->setup_players();
+
+    bgf::GameEngine<char> game(board, players, ui);
+    game.run();
+}
+
+void play_pyramid_xo() {
+    auto ui = std::make_shared<pyramid_XO_ConsoleUI>();
+    auto board = std::make_shared<pyramid_XO_Board>();
+    auto players = ui->setup_players();
+
+    bgf::GameEngine<char> game(board, players, ui);
+    game.run();
+}
+
 int main() {
     while (true) {
         std::cout << "\n==============================\n"
             << "   FCAI Board Games Menu\n"
             << "==============================\n"
+            << "5. Pyramid X-O (Pyramid)\n"
+            << "4. 4 by 4 X-O (4x4)\n"
+            << "3. Infinity X-O (3x3)\n"
             << "2. Memory X-O (3x3)\n"
             << "1. Classic X-O (3x3)\n"
             << "0. Exit\n"
@@ -50,6 +83,16 @@ int main() {
         case 2:
             play_memory_xo();
             break;
+        case 3:
+            play_infinity_xo();
+            break;
+        case 4:
+            play_4by4_xo();
+            break;
+        case 5:
+            play_pyramid_xo();
+            break;
+        
         default:
             std::cout << "Invalid choice. Try again.\n";
             break;
