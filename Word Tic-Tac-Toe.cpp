@@ -62,17 +62,14 @@ bool Word_Board::is_win(Player<char>* player) {
         };
 
     string s;
-    // Rows
     for (int i = 0; i < rows; i++) {
         s = ""; for (int j = 0; j < columns; j++) s += (board[i][j] == 0 ? ' ' : board[i][j]);
         if (check(s)) return true;
     }
-    // Columns
     for (int i = 0; i < columns; i++) {
         s = ""; for (int j = 0; j < rows; j++) s += (board[j][i] == 0 ? ' ' : board[j][i]);
         if (check(s)) return true;
     }
-    // Diagonals
     s = ""; s += (board[0][0] == 0 ? ' ' : board[0][0]); s += (board[1][1] == 0 ? ' ' : board[1][1]); s += (board[2][2] == 0 ? ' ' : board[2][2]);
     if (check(s)) return true;
 
@@ -86,8 +83,6 @@ bool Word_Board::is_lose(Player<char>* player) { return false; }
 bool Word_Board::is_draw(Player<char>* player) { return (n_moves == 9 && !is_win(player)); }
 bool Word_Board::game_is_over(Player<char>* player) { return is_win(player) || is_draw(player); }
 void Word_Board::display_board() {}
-
-// UI
 
 Word_TicTacToe_UI::Word_TicTacToe_UI(int width) : UI<char>(width) {}
 
