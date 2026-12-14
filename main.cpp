@@ -2,6 +2,8 @@
 #include "XO_Game.h"
 #include "5x5TicTacToe_Classes.h"
 #include "Word_TicTacToe.h"
+#include "Misere_Game.h"
+#include "Diamond_Game.h"
 
 #include <iostream>
 #include <limits>
@@ -47,21 +49,41 @@ void play_word_tictactoe() {
     delete ui;
 }
 
+void play_misere() {
+    auto ui = make_shared<MisereConsoleUI>();
+    auto board = make_shared<MisereBoard>();
+    auto players = ui->setup_players();
+
+    bgf::GameEngine<char> game(board, players, ui);
+    game.run();
+}
+
+void play_diamond() {
+    auto ui = make_shared<DiamondConsoleUI>();
+    auto board = make_shared<DiamondBoard>();
+    auto players = ui->setup_players();
+
+    bgf::GameEngine<char> game(board, players, ui);
+    game.run();
+}
+
 int main() {
     while (true) {
-             cout << "\n==============================\n"
-                  << "   FCAI Board Games Menu\n"
-                  << "==============================\n"
-                  << "1. Classic X-O (3x3)\n"
-                  << "2. 5x5 Tic-Tac-Toe\n"
-                  << "3. Word Tic-Tac-Toe\n"
-                  << "0. Exit\n"
-                  << "Choose a game: ";
+        cout << "\n==============================\n"
+            << "   FCAI Board Games Menu\n"
+            << "==============================\n"
+            << "1. Classic X-O (3x3)\n"
+            << "2. 5x5 Tic-Tac-Toe\n"
+            << "3. Word Tic-Tac-Toe\n"
+            << "4. Misere X-O (3x3)\n"
+            << "5. Diamond X-O (5x5)\n"
+            << "0. Exit\n"
+            << "Choose a game: ";
 
         int choice;
         if (!(cin >> choice)) {
-                 cin.clear();
-                 cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+            cin.clear();
+            cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
             continue;
         }
 
@@ -79,8 +101,14 @@ int main() {
         case 3:
             play_word_tictactoe();
             break;
+        case 4:
+            play_misere();
+            break;
+        case 5:
+            play_diamond();
+            break;
         default:
-                 cout << "Invalid choice. Try again.\n";
+            cout << "Invalid choice. Try again.\n";
             break;
         }
     }
