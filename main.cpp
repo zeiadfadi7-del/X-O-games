@@ -6,12 +6,11 @@
 #include <iostream>
 #include <limits>
 #include <memory>
-
 using namespace std;
 
 void play_xo() {
-    auto ui = std::make_shared<XOConsoleUI>();
-    auto board = std::make_shared<XOBoard>();
+    auto ui = make_shared<XOConsoleUI>();
+    auto board = make_shared<XOBoard>();
     auto players = ui->setup_players();
 
     bgf::GameEngine<char> game(board, players, ui);
@@ -50,7 +49,7 @@ void play_word_tictactoe() {
 
 int main() {
     while (true) {
-        std::cout << "\n==============================\n"
+             cout << "\n==============================\n"
                   << "   FCAI Board Games Menu\n"
                   << "==============================\n"
                   << "1. Classic X-O (3x3)\n"
@@ -60,9 +59,9 @@ int main() {
                   << "Choose a game: ";
 
         int choice;
-        if (!(std::cin >> choice)) {
-            std::cin.clear();
-            std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+        if (!(cin >> choice)) {
+                 cin.clear();
+                 cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
             continue;
         }
 
@@ -81,7 +80,7 @@ int main() {
             play_word_tictactoe();
             break;
         default:
-            std::cout << "Invalid choice. Try again.\n";
+                 cout << "Invalid choice. Try again.\n";
             break;
         }
     }
