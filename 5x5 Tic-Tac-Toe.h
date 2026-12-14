@@ -8,8 +8,6 @@
 
 using namespace std;
 
-//Board
-
 class TicTacToe5x5_Board : public Board<char> {
 public:
     TicTacToe5x5_Board();
@@ -26,8 +24,6 @@ public:
     bool game_is_over(Player<char>* player) override;
 };
 
-//UI
-
 class TicTacToe5x5_UI : public UI<char> {
 public:
     TicTacToe5x5_UI();
@@ -42,8 +38,6 @@ public:
 
     void display_board_with_tokens(TicTacToe5x5_Board* board);
 };
-
-//Game Manager
 
 template <typename T>
 class GameManager5x5 {
@@ -63,7 +57,6 @@ public:
 
     void run() {
         while (true) {
-            // Player 1's turn.
             Move<T>* move0 = ui->get_move(players[0]);
             if (move0 == nullptr) {
                 ui->display_message("No valid move available. Game over.");
@@ -84,7 +77,6 @@ public:
 
             delete move0;
 
-            // Player 2's turn.
             Move<T>* move1 = ui->get_move(players[1]);
             if (move1 == nullptr) {
                 ui->display_message("No valid move available. Game over.");
