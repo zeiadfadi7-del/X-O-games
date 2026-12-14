@@ -2,18 +2,14 @@
 #include <cstdlib>
 #include <utility>
 #include <vector>
-
 using namespace std;
 
-//Board
 TicTacToe5x5_Board::TicTacToe5x5_Board() : Board<char>(5, 5) {
-    // Place five tokens for each player on the first and last rows.
     for (int j = 0; j < 5; ++j) {
         board[0][j] = (j % 2 == 0) ? 'O' : 'X';
         board[4][j] = (j % 2 == 0) ? 'X' : 'O';
     }
 
-    // Keep the three middle rows empty.
     for (int i = 1; i <= 3; ++i) {
         for (int j = 0; j < 5; ++j) {
             board[i][j] = ' ';
@@ -51,7 +47,6 @@ bool TicTacToe5x5_Board::move_token(
         return false;
     }
 
-    // A token can move only one cell horizontally or vertically.
     bool adjacent =
         (abs(x_new - x_old) == 1 && y_new == y_old) ||
         (abs(y_new - y_old) == 1 && x_new == x_old);
@@ -70,10 +65,10 @@ bool TicTacToe5x5_Board::is_win(Player<char>* player) {
     char symbol = player->get_symbol();
 
     const int directions[4][2] = {
-        {0, 1},   // horizontal
-        {1, 0},   // vertical
-        {1, 1},   // diagonal
-        {1, -1}   // reverse diagonal
+        {0, 1},   
+        {1, 0},  
+        {1, 1},   
+        {1, -1} 
     };
 
     for (int row = 0; row < 5; ++row) {
@@ -100,15 +95,12 @@ bool TicTacToe5x5_Board::is_win(Player<char>* player) {
 }
 
 bool TicTacToe5x5_Board::is_draw(Player<char>* player) {
-    // Draw after 25 successful token moves, if neither player has won.
     return n_moves >= 25 && !is_win(player);
 }
 
 bool TicTacToe5x5_Board::game_is_over(Player<char>* player) {
     return is_win(player) || is_draw(player);
 }
-
-//UI
 
 TicTacToe5x5_UI::TicTacToe5x5_UI()
     : UI<char>("Welcome to 5x5 Tic-Tac-Toe!", 3) {}
@@ -181,8 +173,6 @@ Move<char>* TicTacToe5x5_UI::get_move(Player<char>* player) {
 
             break;
         }
-
-        // The destination must be empty and directly adjacent.
         while (true) {
             cout << "Enter new position (row col): ";
 
@@ -215,7 +205,6 @@ Move<char>* TicTacToe5x5_UI::get_move(Player<char>* player) {
         return new Move<char>(x_new, y_new, player->get_symbol());
     }
 
-    // Computer: collect all legal token moves, then choose one randomly.
     using Position = pair<int, int>;
     vector<pair<Position, Position>> possible_moves;
 
