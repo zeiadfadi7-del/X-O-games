@@ -157,7 +157,6 @@ Move<char>* TicTacToe5x5_UI::get_move(Player<char>* player) {
         cout << player->get_name() << "'s turn ("
              << player->get_symbol() << ")\n";
 
-        // The player selects one of their existing tokens.
         while (true) {
             cout << "Select token to move (row col): ";
 
