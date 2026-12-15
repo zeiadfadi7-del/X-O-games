@@ -1,36 +1,40 @@
-#ifndef _WORD_TICTACTOE_H
-#define _WORD_TICTACTOE_H
+#pragma once
+#include "BoardGame_Framework.h"
 
-#include "BoardGame_Classes.h"
-#include <iostream>
-#include <vector>
+#include <array>
+#include <memory>
+#include <optional>
 #include <string>
-#include <fstream>
-#include <algorithm>
+#include <vector>
 
-using namespace std;
-
-class Word_Board : public Board<char> {
+class Word_Board : public bgf::Board<char> {
 private:
-    vector<string> dictionary;
+    std::vector<std::string> dictionary;
+
+    bool is_word(const std::string& s) const;
 
 public:
     Word_Board();
-    bool update_board(Move<char>* move) override;
-    
-    bool is_win(Player<char>* player) override;
-    bool is_lose(Player<char>* player) override;
-    bool is_draw(Player<char>* player) override;
-    bool game_is_over(Player<char>* player) override;
 
-    void display_board();
+    bool update_board(const bgf::Move<char>& move) override;
+    bool undo_move(const bgf::Move<char>& move) override;
+    std::unique_ptr<bgf::Board<char>> clone() const override;
+    std::vector<bgf::Move<char>> get_valid_moves(char symbol) const override;
+
+    bool is_win(const bgf::Player<char>& player) const override;
+    bool is_draw(const bgf::Player<char>& player) const override;
+
     void load_dictionary();
 };
 
-class Word_TicTacToe_UI : public UI<char> {
+class Word_TicTacToe_UI : public bgf::ConsoleUI<char> {
 public:
     Word_TicTacToe_UI(int width = 3);
-    Move<char>* get_move(Player<char>* player) override;
-};
 
-#endif
+    std::array<std::shared_ptr<bgf::Player<char>>, 2> setup_players() override;
+    std::optional<bgf::Move<char>> get_human_move(const bgf::Player<char>& player) override;
+
+private:
+    std::shared_ptr<bgf::Player<char>> create_player(const std::string& name, char id,
+                                                     bgf::PlayerType type);
+};
