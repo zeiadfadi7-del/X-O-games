@@ -1,103 +1,38 @@
-#ifndef TIC_TAC_TOE_5X5_CLASSES_H
-#define TIC_TAC_TOE_5X5_CLASSES_H
+#pragma once
+#include "BoardGame_Framework.h"
 
-#include "BoardGame_Classes.h"
-#include <iostream>
+#include <array>
+#include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
-using namespace std;
-
-class TicTacToe5x5_Board : public Board<char> {
+class TicTacToe5x5_Board : public bgf::Board<char> {
 public:
     TicTacToe5x5_Board();
 
-    bool update_board(Move<char>* move) override;
+    bool update_board(const bgf::Move<char>& move) override;
+    bool move_token(int x_old, int y_old, int x_new, int y_new, char symbol);
 
-    bool move_token(
-        int x_old, int y_old, int x_new, int y_new, char symbol
-    );
+    bool undo_move(const bgf::Move<char>& move) override;
+    std::unique_ptr<bgf::Board<char>> clone() const override;
+    std::vector<bgf::Move<char>> get_valid_moves(char symbol) const override;
 
-    bool is_win(Player<char>* player) override;
-    bool is_lose(Player<char>* player) override { return false; }
-    bool is_draw(Player<char>* player) override;
-    bool game_is_over(Player<char>* player) override;
+    bool is_win(const bgf::Player<char>& player) const override;
+    bool is_draw(const bgf::Player<char>& player) const override;
+
+private:
+    bool has_three(char symbol) const;
 };
 
-class TicTacToe5x5_UI : public UI<char> {
+class TicTacToe5x5_UI : public bgf::ConsoleUI<char> {
 public:
     TicTacToe5x5_UI();
-    ~TicTacToe5x5_UI() override = default;
 
-    Player<char>* create_player(
-        string& name, char symbol, PlayerType type
-    ) override;
+    std::array<std::shared_ptr<bgf::Player<char>>, 2> setup_players() override;
+    std::optional<bgf::Move<char>> get_human_move(const bgf::Player<char>& player) override;
 
-    Player<char>** setup_players() override;
-    Move<char>* get_move(Player<char>* player) override;
-
-    void display_board_with_tokens(TicTacToe5x5_Board* board);
+private:
+    std::shared_ptr<bgf::Player<char>> create_player(const std::string& name, char symbol,
+                                                     bgf::PlayerType type);
 };
-
-template <typename T>
-class GameManager5x5 {
-    Board<T>* boardPtr;
-    Player<T>* players[2];
-    UI<T>* ui;
-
-public:
-    GameManager5x5(Board<T>* board, Player<T>* player_list[2], UI<T>* user_interface)
-        : boardPtr(board), ui(user_interface) {
-        players[0] = player_list[0];
-        players[1] = player_list[1];
-
-        players[0]->set_board_ptr(board);
-        players[1]->set_board_ptr(board);
-    }
-
-    void run() {
-        while (true) {
-            Move<T>* move0 = ui->get_move(players[0]);
-            if (move0 == nullptr) {
-                ui->display_message("No valid move available. Game over.");
-                return;
-            }
-
-            if (boardPtr->is_win(players[0])) {
-                ui->display_message(players[0]->get_name() + " wins!");
-                delete move0;
-                return;
-            }
-
-            if (boardPtr->is_draw(players[0])) {
-                ui->display_message("Draw!");
-                delete move0;
-                return;
-            }
-
-            delete move0;
-
-            Move<T>* move1 = ui->get_move(players[1]);
-            if (move1 == nullptr) {
-                ui->display_message("No valid move available. Game over.");
-                return;
-            }
-
-            if (boardPtr->is_win(players[1])) {
-                ui->display_message(players[1]->get_name() + " wins!");
-                delete move1;
-                return;
-            }
-
-            if (boardPtr->is_draw(players[1])) {
-                ui->display_message("Draw!");
-                delete move1;
-                return;
-            }
-
-            delete move1;
-        }
-    }
-};
-
-#endif
