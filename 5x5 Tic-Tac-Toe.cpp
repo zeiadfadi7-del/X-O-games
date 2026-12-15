@@ -1,45 +1,23 @@
 #include "5x5TicTacToe_Classes.h"
+
 #include <cstdlib>
-#include <utility>
-#include <vector>
 using namespace std;
 
-TicTacToe5x5_Board::TicTacToe5x5_Board() : Board<char>(5, 5) {
+TicTacToe5x5_Board::TicTacToe5x5_Board() : bgf::Board<char>(5, 5, ' ') {
     for (int j = 0; j < 5; ++j) {
         board[0][j] = (j % 2 == 0) ? 'O' : 'X';
         board[4][j] = (j % 2 == 0) ? 'X' : 'O';
     }
-
-    for (int i = 1; i <= 3; ++i) {
-        for (int j = 0; j < 5; ++j) {
-            board[i][j] = ' ';
-        }
-    }
 }
 
-bool TicTacToe5x5_Board::update_board(Move<char>* move) {
-    int x = move->get_x();
-    int y = move->get_y();
-    char symbol = move->get_symbol();
-
-    if (x < 0 || x >= 5 || y < 0 || y >= 5) {
-        return false;
-    }
-
-    if (board[x][y] != ' ') {
-        return false;
-    }
-
-    board[x][y] = symbol;
-    ++n_moves;
-    return true;
+bool TicTacToe5x5_Board::update_board(const bgf::Move<char>& move) {
+    if (!move.has_origin()) return false; 
+    return move_token(*move.get_from_x(), *move.get_from_y(),
+                      move.get_x(), move.get_y(), move.get_symbol());
 }
 
-bool TicTacToe5x5_Board::move_token(
-    int x_old, int y_old, int x_new, int y_new, char symbol
-) {
-    if (x_old < 0 || x_old >= 5 || y_old < 0 || y_old >= 5 ||
-        x_new < 0 || x_new >= 5 || y_new < 0 || y_new >= 5) {
+bool TicTacToe5x5_Board::move_token(int x_old, int y_old, int x_new, int y_new, char symbol) {
+    if (!in_bounds(x_old, y_old) || !in_bounds(x_new, y_new)) {
         return false;
     }
 
@@ -61,14 +39,51 @@ bool TicTacToe5x5_Board::move_token(
     return true;
 }
 
-bool TicTacToe5x5_Board::is_win(Player<char>* player) {
-    char symbol = player->get_symbol();
+bool TicTacToe5x5_Board::undo_move(const bgf::Move<char>& move) {
+    if (!move.has_origin()) return false;
+    int x = move.get_x(), y = move.get_y();
+    int fx = *move.get_from_x(), fy = *move.get_from_y();
 
+    if (!in_bounds(x, y) || !in_bounds(fx, fy)) return false;
+    if (board[x][y] != move.get_symbol() || board[fx][fy] != ' ') return false;
+
+    board[fx][fy] = move.get_symbol();
+    board[x][y] = ' ';
+    --n_moves;
+    return true;
+}
+
+unique_ptr<bgf::Board<char>> TicTacToe5x5_Board::clone() const {
+    return make_unique<TicTacToe5x5_Board>(*this);
+}
+
+vector<bgf::Move<char>> TicTacToe5x5_Board::get_valid_moves(char symbol) const {
+    vector<bgf::Move<char>> moves;
+    const int directions[4][2] = { {-1, 0}, {1, 0}, {0, -1}, {0, 1} };
+
+    for (int row = 0; row < 5; ++row) {
+        for (int col = 0; col < 5; ++col) {
+            if (board[row][col] != symbol) continue;
+
+            for (const auto& d : directions) {
+                int new_row = row + d[0];
+                int new_col = col + d[1];
+
+                if (in_bounds(new_row, new_col) && board[new_row][new_col] == ' ') {
+                    moves.emplace_back(new_row, new_col, symbol, row, col);
+                }
+            }
+        }
+    }
+    return moves;
+}
+
+bool TicTacToe5x5_Board::has_three(char symbol) const {
     const int directions[4][2] = {
-        {0, 1},   
-        {1, 0},  
-        {1, 1},   
-        {1, -1} 
+        {0, 1},
+        {1, 0},
+        {1, 1},
+        {1, -1}
     };
 
     for (int row = 0; row < 5; ++row) {
@@ -77,10 +92,7 @@ bool TicTacToe5x5_Board::is_win(Player<char>* player) {
                 int end_row = row + 2 * direction[0];
                 int end_col = col + 2 * direction[1];
 
-                if (end_row < 0 || end_row >= 5 ||
-                    end_col < 0 || end_col >= 5) {
-                    continue;
-                }
+                if (!in_bounds(end_row, end_col)) continue;
 
                 if (board[row][col] == symbol &&
                     board[row + direction[0]][col + direction[1]] == symbol &&
@@ -90,169 +102,100 @@ bool TicTacToe5x5_Board::is_win(Player<char>* player) {
             }
         }
     }
-
     return false;
 }
 
-bool TicTacToe5x5_Board::is_draw(Player<char>* player) {
-    return n_moves >= 25 && !is_win(player);
+bool TicTacToe5x5_Board::is_win(const bgf::Player<char>& player) const {
+    return has_three(player.get_symbol());
 }
 
-bool TicTacToe5x5_Board::game_is_over(Player<char>* player) {
-    return is_win(player) || is_draw(player);
+bool TicTacToe5x5_Board::is_draw(const bgf::Player<char>& player) const {
+    if (has_three(player.get_symbol())) return false;
+    if (n_moves >= 25) return true;
+
+    // The opponent (next to move) is completely blocked -> end the game as a draw
+    char opponent = (player.get_symbol() == 'X') ? 'O' : 'X';
+    return get_valid_moves(opponent).empty();
 }
 
-TicTacToe5x5_UI::TicTacToe5x5_UI()
-    : UI<char>("Welcome to 5x5 Tic-Tac-Toe!", 3) {}
+namespace {
+    bool read_pair(int& a, int& b) {
+        if (cin >> a >> b) return true;
+        cin.clear();
+        cin.ignore(numeric_limits<streamsize>::max(), '\n');
+        return false;
+    }
+}
 
-Player<char>* TicTacToe5x5_UI::create_player(
-    string& name, char symbol, PlayerType type
-) {
+TicTacToe5x5_UI::TicTacToe5x5_UI() : bgf::ConsoleUI<char>(3) {}
+
+shared_ptr<bgf::Player<char>> TicTacToe5x5_UI::create_player(const string& name, char symbol,
+                                                             bgf::PlayerType type) {
     cout << "Creating "
-         << (type == PlayerType::HUMAN ? "human" : "computer")
+         << (type == bgf::PlayerType::HUMAN ? "human" : "computer")
          << " player: " << name << " (" << symbol << ")\n";
 
-    return new Player<char>(name, symbol, type);
+    if (type == bgf::PlayerType::HUMAN)
+        return make_shared<bgf::Player<char>>(name, symbol, type);
+
+    if (type == bgf::PlayerType::AI)
+        display_message("Smart AI is not available for this game yet, using Random Computer.");
+
+    return make_shared<bgf::RandomPlayer<char>>(name, symbol);
 }
 
-Player<char>** TicTacToe5x5_UI::setup_players() {
-    Player<char>** players = new Player<char>*[2];
-    vector<string> types = {"Human", "Computer"};
+array<shared_ptr<bgf::Player<char>>, 2> TicTacToe5x5_UI::setup_players() {
+    display_message("Welcome to 5x5 Tic-Tac-Toe!");
 
-    string name1 = get_player_name("Player 1 (X)");
-    PlayerType type1 = get_player_type_choice("Player 1", types);
+    array<shared_ptr<bgf::Player<char>>, 2> players;
+
+    string name1 = prompt_player_name("Player 1 (X)");
+    bgf::PlayerType type1 = prompt_player_type("Player 1");
     players[0] = create_player(name1, 'X', type1);
 
-    string name2 = get_player_name("Player 2 (O)");
-    PlayerType type2 = get_player_type_choice("Player 2", types);
+    string name2 = prompt_player_name("Player 2 (O)");
+    bgf::PlayerType type2 = prompt_player_type("Player 2");
     players[1] = create_player(name2, 'O', type2);
 
     return players;
 }
 
-void TicTacToe5x5_UI::display_board_with_tokens(TicTacToe5x5_Board* board) {
-    cout << "       0   1   2   3   4\n";
-    cout << "     -----------------------\n";
+optional<bgf::Move<char>> TicTacToe5x5_UI::get_human_move(const bgf::Player<char>& player) {
+    const bgf::Board<char>* board = player.get_board_ptr();
+    if (board == nullptr) return nullopt;
 
-    for (int i = 0; i < 5; ++i) {
-        cout << "  " << i << "  |";
-        for (int j = 0; j < 5; ++j) {
-            cout << " " << board->get_cell(i, j) << " |";
-        }
-        cout << "\n     -----------------------\n";
-    }
-}
-
-Move<char>* TicTacToe5x5_UI::get_move(Player<char>* player) {
+    char symbol = player.get_symbol();
     int x_old, y_old, x_new, y_new;
 
-    auto* board =
-        dynamic_cast<TicTacToe5x5_Board*>(player->get_board_ptr());
+    cout << player.get_name() << "'s turn (" << symbol << ")\n";
 
-    if (board == nullptr) {
-        return nullptr;
-    }
+    while (true) {
+        cout << "Select token to move (row col): ";
+        if (!read_pair(x_old, y_old)) return nullopt;
 
-    if (player->get_type() == PlayerType::HUMAN) {
-        cout << player->get_name() << "'s turn ("
-             << player->get_symbol() << ")\n";
-
-        while (true) {
-            cout << "Select token to move (row col): ";
-
-            if (!(cin >> x_old >> y_old)) {
-                return nullptr;
-            }
-
-            if (x_old < 0 || x_old >= 5 || y_old < 0 || y_old >= 5 ||
-                board->get_cell(x_old, y_old) != player->get_symbol()) {
-                cout << "Invalid token selection!\n";
-                continue;
-            }
-
-            break;
+        if (!board->in_bounds(x_old, y_old) || board->get_cell(x_old, y_old) != symbol) {
+            cout << "Invalid token selection!\n";
+            continue;
         }
-        while (true) {
-            cout << "Enter new position (row col): ";
+        break;
+    }
 
-            if (!(cin >> x_new >> y_new)) {
-                return nullptr;
-            }
+    while (true) {
+        cout << "Enter new position (row col): ";
+        if (!read_pair(x_new, y_new)) return nullopt;
 
-            bool valid =
-                x_new >= 0 && x_new < 5 &&
-                y_new >= 0 && y_new < 5 &&
-                board->get_cell(x_new, y_new) == ' ' &&
-                ((abs(x_new - x_old) == 1 && y_new == y_old) ||
-                 (abs(y_new - y_old) == 1 && x_new == x_old));
+        bool valid =
+            board->in_bounds(x_new, y_new) &&
+            board->get_cell(x_new, y_new) == ' ' &&
+            ((abs(x_new - x_old) == 1 && y_new == y_old) ||
+             (abs(y_new - y_old) == 1 && x_new == x_old));
 
-            if (!valid) {
-                cout << "Invalid move! Choose an empty adjacent cell.\n";
-                continue;
-            }
-
-            break;
+        if (!valid) {
+            cout << "Invalid move! Choose an empty adjacent cell.\n";
+            continue;
         }
-
-        if (!board->move_token(
-                x_old, y_old, x_new, y_new, player->get_symbol())) {
-            cout << "Invalid move!\n";
-            return nullptr;
-        }
-
-        display_board_with_tokens(board);
-        return new Move<char>(x_new, y_new, player->get_symbol());
+        break;
     }
 
-    using Position = pair<int, int>;
-    vector<pair<Position, Position>> possible_moves;
-
-    const int directions[4][2] = {
-        {-1, 0}, {1, 0}, {0, -1}, {0, 1}
-    };
-
-    for (int row = 0; row < 5; ++row) {
-        for (int col = 0; col < 5; ++col) {
-            if (board->get_cell(row, col) != player->get_symbol()) {
-                continue;
-            }
-
-            for (const auto& direction : directions) {
-                int new_row = row + direction[0];
-                int new_col = col + direction[1];
-
-                if (new_row >= 0 && new_row < 5 &&
-                    new_col >= 0 && new_col < 5 &&
-                    board->get_cell(new_row, new_col) == ' ') {
-                    possible_moves.push_back({
-                        {row, col}, {new_row, new_col}
-                    });
-                }
-            }
-        }
-    }
-
-    if (possible_moves.empty()) {
-        return nullptr;
-    }
-
-    const auto& selected =
-        possible_moves[static_cast<size_t>(rand()) % possible_moves.size()];
-
-    x_old = selected.first.first;
-    y_old = selected.first.second;
-    x_new = selected.second.first;
-    y_new = selected.second.second;
-
-    if (!board->move_token(
-            x_old, y_old, x_new, y_new, player->get_symbol())) {
-        return nullptr;
-    }
-
-    cout << "Computer moves " << player->get_symbol()
-         << " from (" << x_old << "," << y_old << ") to ("
-         << x_new << "," << y_new << ")\n";
-
-    display_board_with_tokens(board);
-    return new Move<char>(x_new, y_new, player->get_symbol());
+    return bgf::Move<char>(x_new, y_new, symbol, x_old, y_old);
 }
