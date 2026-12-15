@@ -1,14 +1,12 @@
 #include "Word_TicTacToe.h"
-#include <fstream>
+
 #include <algorithm>
 #include <cctype>
-#include <iostream>
-#include <vector>
-#include <cstdlib>
-#include <ctime>
+#include <fstream>
+
 using namespace std;
 
-Word_Board::Word_Board() : Board<char>(3, 3) {
+Word_Board::Word_Board() : bgf::Board<char>(3, 3, ' ') {
     n_moves = 0;
     load_dictionary();
 }
@@ -37,18 +35,27 @@ void Word_Board::load_dictionary() {
     string word;
     while (file >> word) {
         string clean_word = "";
-        for (char c : word) if (isalpha(c)) clean_word += toupper(c);
+        for (char c : word)
+            if (isalpha(static_cast<unsigned char>(c)))
+                clean_word += static_cast<char>(toupper(static_cast<unsigned char>(c)));
         if (clean_word.length() == 3) dictionary.push_back(clean_word);
     }
     file.close();
 }
 
-bool Word_Board::update_board(Move<char>* move) {
-    int x = move->get_x();
-    int y = move->get_y();
-    char symbol = toupper(move->get_symbol());
+bool Word_Board::is_word(const string& s) const {
+    return find(dictionary.begin(), dictionary.end(), s) != dictionary.end();
+}
 
-    if (x >= 0 && x < rows && y >= 0 && y < columns && board[x][y] == 0) {
+bool Word_Board::update_board(const bgf::Move<char>& move) {
+    int x = move.get_x();
+    int y = move.get_y();
+    unsigned char raw = static_cast<unsigned char>(move.get_symbol());
+
+    if (!isalpha(raw)) return false;
+    char symbol = static_cast<char>(toupper(raw));
+
+    if (in_bounds(x, y) && board[x][y] == ' ') {
         board[x][y] = symbol;
         n_moves++;
         return true;
@@ -56,47 +63,89 @@ bool Word_Board::update_board(Move<char>* move) {
     return false;
 }
 
-bool Word_Board::is_win(Player<char>* player) {
-    auto check = [&](string s) {
-        return std::find(dictionary.begin(), dictionary.end(), s) != dictionary.end();
-        };
+bool Word_Board::undo_move(const bgf::Move<char>& move) {
+    if (!in_bounds(move.get_x(), move.get_y())) return false;
+    if (board[move.get_x()][move.get_y()] == ' ') return false;
+    board[move.get_x()][move.get_y()] = ' ';
+    n_moves--;
+    return true;
+}
 
+unique_ptr<bgf::Board<char>> Word_Board::clone() const {
+    return make_unique<Word_Board>(*this);
+}
+
+vector<bgf::Move<char>> Word_Board::get_valid_moves(char) const {
+    vector<bgf::Move<char>> moves;
+    for (int i = 0; i < rows; ++i)
+        for (int j = 0; j < columns; ++j)
+            if (board[i][j] == ' ')
+                for (char c = 'A'; c <= 'Z'; ++c)
+                    moves.emplace_back(i, j, c);
+    return moves;
+}
+
+bool Word_Board::is_win(const bgf::Player<char>&) const {
     string s;
+
     for (int i = 0; i < rows; i++) {
-        s = ""; for (int j = 0; j < columns; j++) s += (board[i][j] == 0 ? ' ' : board[i][j]);
-        if (check(s)) return true;
+        s = "";
+        for (int j = 0; j < columns; j++) s += board[i][j];
+        if (is_word(s)) return true;
     }
     for (int i = 0; i < columns; i++) {
-        s = ""; for (int j = 0; j < rows; j++) s += (board[j][i] == 0 ? ' ' : board[j][i]);
-        if (check(s)) return true;
+        s = "";
+        for (int j = 0; j < rows; j++) s += board[j][i];
+        if (is_word(s)) return true;
     }
-    s = ""; s += (board[0][0] == 0 ? ' ' : board[0][0]); s += (board[1][1] == 0 ? ' ' : board[1][1]); s += (board[2][2] == 0 ? ' ' : board[2][2]);
-    if (check(s)) return true;
 
-    s = ""; s += (board[0][2] == 0 ? ' ' : board[0][2]); s += (board[1][1] == 0 ? ' ' : board[1][1]); s += (board[2][0] == 0 ? ' ' : board[2][0]);
-    if (check(s)) return true;
+    s = ""; s += board[0][0]; s += board[1][1]; s += board[2][2];
+    if (is_word(s)) return true;
+
+    s = ""; s += board[0][2]; s += board[1][1]; s += board[2][0];
+    if (is_word(s)) return true;
 
     return false;
 }
 
-bool Word_Board::is_lose(Player<char>* player) { return false; }
-bool Word_Board::is_draw(Player<char>* player) { return (n_moves == 9 && !is_win(player)); }
-bool Word_Board::game_is_over(Player<char>* player) { return is_win(player) || is_draw(player); }
-void Word_Board::display_board() {}
+bool Word_Board::is_draw(const bgf::Player<char>& player) const {
+    return n_moves == 9 && !is_win(player);
+}
 
-Word_TicTacToe_UI::Word_TicTacToe_UI(int width) : UI<char>(width) {}
+Word_TicTacToe_UI::Word_TicTacToe_UI(int width) : bgf::ConsoleUI<char>(width) {}
 
-Move<char>* Word_TicTacToe_UI::get_move(Player<char>* player) {
-    if (player->get_type() == PlayerType::COMPUTER) {
-        int x = rand() % 3;
-        int y = rand() % 3;
-        char c = 'A' + (rand() % 26);
-        return new Move<char>(x, y, c);
+shared_ptr<bgf::Player<char>> Word_TicTacToe_UI::create_player(const string& name, char id,
+                                                               bgf::PlayerType type) {
+    if (type == bgf::PlayerType::HUMAN)
+        return make_shared<bgf::Player<char>>(name, id, type);
+
+    if (type == bgf::PlayerType::AI)
+        display_message("Smart AI is not available for this game yet, using Random Computer.");
+
+    return make_shared<bgf::RandomPlayer<char>>(name, id);
+}
+
+array<shared_ptr<bgf::Player<char>>, 2> Word_TicTacToe_UI::setup_players() {
+    array<shared_ptr<bgf::Player<char>>, 2> players;
+    const char ids[2] = { '1', '2' };
+
+    for (int i = 0; i < 2; ++i) {
+        string label = "Player " + to_string(i + 1);
+        string name = prompt_player_name(label);
+        bgf::PlayerType type = prompt_player_type(label);
+        players[i] = create_player(name, ids[i], type);
     }
+    return players;
+}
 
+optional<bgf::Move<char>> Word_TicTacToe_UI::get_human_move(const bgf::Player<char>& player) {
     int x, y;
     char c;
-    cout << "\n" << player->get_name() << " (Enter row col char): ";
-    cin >> x >> y >> c;
-    return new Move<char>(x, y, toupper(c));
+    cout << "\n" << player.get_name() << " (Enter row col char): ";
+    if (!(cin >> x >> y >> c)) {
+        cin.clear();
+        cin.ignore(numeric_limits<streamsize>::max(), '\n');
+        return nullopt;
+    }
+    return bgf::Move<char>(x, y, static_cast<char>(toupper(static_cast<unsigned char>(c))));
 }
