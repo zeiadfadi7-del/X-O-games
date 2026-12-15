@@ -1,4 +1,6 @@
 #include "BoardGame_Framework.h"
+#include "Misere_Game.h"
+#include "Diamond_Game.h"
 #include "InfinityXO_Game.h"
 #include "MemoryXO.h"
 #include "XO_Game.h"
@@ -54,11 +56,32 @@ void play_pyramid_xo() {
     game.run();
 }
 
+void play_Diamond_xo() {
+    auto ui = std::make_shared<DiamondConsoleUI>();
+    auto board = std::make_shared<DiamondBoard>();
+    auto players = ui->setup_players();
+
+    bgf::GameEngine<char> game(board, players, ui);
+    game.run();
+}
+
+void play_Misere_xo() {
+    auto ui = std::make_shared<MisereConsoleUI>();
+    auto board = std::make_shared<MisereBoard>();
+    auto players = ui->setup_players();
+
+    bgf::GameEngine<char> game(board, players, ui);
+    game.run();
+}
+
+
 int main() {
     while (true) {
         std::cout << "\n==============================\n"
             << "   FCAI Board Games Menu\n"
             << "==============================\n"
+            << "7. Misere Tic-Tac-Toe (3x3)\n"  
+            << "6. Diamond Tic-Tac-Toe (5x5)\n"
             << "5. Pyramid X-O (Pyramid)\n"
             << "4. 4 by 4 X-O (4x4)\n"
             << "3. Infinity X-O (3x3)\n"
@@ -91,6 +114,14 @@ int main() {
             break;
         case 5:
             play_pyramid_xo();
+            break;
+
+        case 6:
+            play_Diamond_xo();
+            break;
+
+        case 7:
+            play_Misere_xo();
             break;
         
         default:
