@@ -1,4 +1,5 @@
 #pragma once
+
 #include "BoardGame_Framework.h"
 
 #include <array>
@@ -9,20 +10,22 @@
 
 class TicTacToe5x5_Board : public bgf::Board<char> {
 public:
+    static constexpr int SIZE = 5;
+    static constexpr int MAX_MOVES = 24;
+
     TicTacToe5x5_Board();
 
     bool update_board(const bgf::Move<char>& move) override;
-    bool move_token(int x_old, int y_old, int x_new, int y_new, char symbol);
-
     bool undo_move(const bgf::Move<char>& move) override;
     std::unique_ptr<bgf::Board<char>> clone() const override;
     std::vector<bgf::Move<char>> get_valid_moves(char symbol) const override;
 
     bool is_win(const bgf::Player<char>& player) const override;
+    bool is_lose(const bgf::Player<char>& player) const override;
     bool is_draw(const bgf::Player<char>& player) const override;
 
-private:
-    bool has_three(char symbol) const;
+    int count_sequences(char symbol) const;
+    bool is_finished() const { return n_moves >= MAX_MOVES; }
 };
 
 class TicTacToe5x5_UI : public bgf::ConsoleUI<char> {
